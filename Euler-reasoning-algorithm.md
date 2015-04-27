@@ -5,19 +5,19 @@ prove() is the main inference loop includes standard back-chaining reasoning (Ro
 
   Inputs:
 
-    goal - a rule where the body is the query to be matched
+  goal - a rule where the body is the query to be matched
 
-    maxNumberOfSteps - limits count of transitivities calculated, allows for an early bail-out.  -1 to disable
+  maxNumberOfSteps - limits count of transitivities calculated, allows for an early bail-out.  -1 to disable
 
   Returns:
 
-    undefined ("false") if the reasoner ran to completion
+  undefined ("false") if the reasoner ran to completion
 
-    empty string ("true") if the reasoner terminated early by reaching maxNumberOfSteps
+  empty string ("true") if the reasoner terminated early by reaching maxNumberOfSteps
 
   Outputs:
 
-    Leaves a trace of the resolution path in the "evidence" array
+  Leaves a trace of the resolution path in the "evidence" array
 
 Function outline:
 
