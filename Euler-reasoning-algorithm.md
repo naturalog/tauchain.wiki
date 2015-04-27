@@ -41,24 +41,12 @@ You can think of this queue as the "call stack" for the interpreter.  When a new
 
 2. Iterate as long as we continue to have a goal which needs to be matched. This is the main inference loop.  It will take the top goal from the queue and attempt to match it. If the goal is already entirely matched (or is empty) then the goal is met, and the frame is moved to evidence. If the goal is matched against a rule head, the statements of the rule's body will be added to queue.
 
-
-  while (queue.length > 0) {
-    //Take the top of queue
-    var c = queue.pop()
-    if (typeof(trace) != 'undefined') document.writeln('POP QUEUE\n' + JSON.stringify(c.rule) + '\n')
-    //duplicate its ground state
-    var g = aCopy(c.ground)
-    //increase step counter for bailout
-    step++
-    //check bailout, return true if we're over step count max
-    if (maxNumberOfSteps != -1 && step >= maxNumberOfSteps) return ''
-    //check if this frame still has any statements to be matched.
-    if (c.ind >= c.rule.body.length) {
-      //if it does not, check if the parent is null indicating root goal
-      if (c.parent == null) {
-        //this is a root goal, iterate over the final environment and copy our evidence frame information into evidence list
-        for (var i = 0; i < c.rule.body.length; i++) {
-          //evaluate the statement in the enviornment
+3. Take the top of queue ,duplicate its ground state, increase step counter for bailout.
+4. check bailout, return true if we're over step count max
+5. check if this frame still has any statements to be matched.
+6. if it does not, check if the parent is null indicating root goal
+7. this is a root goal, iterate over the final environment and copy our evidence frame information into evidence list
+8. evaluate the statement in the enviornment
           var t = evaluate(c.rule.body[i], c.env)
           //initialize this predicate's evidence list, if necessary
           if (typeof(evidence[t.pred]) == 'undefined') evidence[t.pred] = []
