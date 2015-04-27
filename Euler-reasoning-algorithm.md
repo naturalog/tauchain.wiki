@@ -1,29 +1,46 @@
 The following was written by HMC and is explaining the js code at http://sourceforge.net/p/eulersharp/code/HEAD/tree/trunk/2006/02swap/classes/Euler4.js#l456
 
 
-prove(goal, maxNumberOfSteps) The main inference loop includes standard back-chaining reasoning (Robertson) plus a "euler path detection" anti-looping check (Runtime productivity check, ensures termination.)
+prove() is the main inference loop includes standard back-chaining reasoning (Robertson) plus a "euler path detection" anti-looping check (Runtime productivity check, ensures termination.)
+
   Inputs:
+
     goal - a rule where the body is the query to be matched
+
     maxNumberOfSteps - limits count of transitivities calculated, allows for an early bail-out.  -1 to disable
+
   Returns:
+
     undefined ("false") if the reasoner ran to completion
+
     empty string ("true") if the reasoner terminated early by reaching maxNumberOfSteps
+
   Outputs:
+
     Leaves a trace of the resolution path in the "evidence" array
 
 Function outline:
+
 1. First a goal queue is initiated, which is a list of goals yet to be dispatched, structured using "evidence frames" which relate a goal rule to be matched with the already-matched rule that prompted it as a goal. Also stores the active environment and ground state at the time that the frame was created, for evidentiary tracking, to establish the proof trace in evidence.
+
 rule: rule to be matched (body)
+
 src: either an integer reference to a case for the head predicate, or a reference to the rule, from which this frame was created.  src=0 indicates the root goal (for euler path)
+
 ind: index of the statement within the rule body that is "next" to be matched (for matching and euler path)
+
 parent: a reference to the parent frame that this frame was derived from (for euler path)
+
 env: the active environment bindings for this frame
+
 ground: the active ground state for this frame
 
 You can think of this queue as the "call stack" for the interpreter.  When a new rule is decended into, a new frame is added.  When a rule is fully matched and "returns" to the parent rule that induced it a frame is popped (and moved to evidence if it was matched).
 
 1. Initialize a local step counter if there is none defined globally
+
 2. Iterate as long as we continue to have a goal which needs to be matched. This is the main inference loop.  It will take the top goal from the queue and attempt to match it. If the goal is already entirely matched (or is empty) then the goal is met, and the frame is moved to evidence. If the goal is matched against a rule head, the statements of the rule's body will be added to queue.
+
 
   while (queue.length > 0) {
     //Take the top of queue
