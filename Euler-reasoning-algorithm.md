@@ -42,60 +42,59 @@ You can think of this queue as the "call stack" for the interpreter.  When a new
 2. Iterate as long as we continue to have a goal which needs to be matched. This is the main inference loop.  It will take the top goal from the queue and attempt to match it. If the goal is already entirely matched (or is empty) then the goal is met, and the frame is moved to evidence. If the goal is matched against a rule head, the statements of the rule's body will be added to queue.
 
 3. Take the top of queue ,duplicate its ground state, increase step counter for bailout.
+
 4. check bailout, return true if we're over step count max
+
 5. check if this frame still has any statements to be matched.
+
 6. if it does not, check if the parent is null indicating root goal
+
 7. this is a root goal, iterate over the final environment and copy our evidence frame information into evidence list
+
 8. evaluate the statement in the enviornment
-          var t = evaluate(c.rule.body[i], c.env)
-          //initialize this predicate's evidence list, if necessary
-          if (typeof(evidence[t.pred]) == 'undefined') evidence[t.pred] = []
-          //add the evidence for this statement
-          evidence[t.pred].push({head:t, body:[{pred:'GND', args:c.ground}]})
-        }
-        //this rule is done, leave it popped from queue and continue on with the next queue entry
-        continue
-      }
-      //parent is not null, so we continue at this depth, adding this matched rule to ground state
-      if (c.rule.body.length != 0) g.push({src:c.rule, env:c.env})
-      //construct a new frame at the next index of the parent rule, with a copy of the evidence state
-      var r = {rule:{head:c.parent.rule.head, body:c.parent.rule.body}, src:c.parent.src, ind:c.parent.ind,
-               parent:c.parent.parent != null ? new copy(c.parent.parent) : null, env:new copy(c.parent.env), ground:g}
-      //unify this new frame with our current environment
-      unify(c.rule.head, c.env, r.rule.body[r.ind], r.env, true)
-      //advance to the next statement in the parent frame
-      r.ind++
-      //add this new "next statement of parent" frame back into queue
-      queue.push(r)
-      if (typeof(trace) != 'undefined') document.writeln('PUSH QUEUE\n' + JSON.stringify(r.rule) + '\n')
-      //and iterate, which will cause it to be popped right back off at the top of the loop!
-      continue
-    }
-    //This current frame still has statements to be matched, so try to match them, pushing new subgoals if necessary
-    //get the statement 't' for "this statement"
-    var t = c.rule.body[c.ind]
-    //check to see if this statement can be matched as a builtin predicate
-    var b = builtin(t, c)
-    if (b == 1) {
-      //it can and did!
-      //Add it as a matched statement to our ground state
-      g.push({src:{head:evaluate(t, c.env), body:[]}, env:{}})
-      //push a new evidenc frame for the parent rule
-      var r = {rule:{head:c.rule.head, body:c.rule.body}, src:c.src, ind:c.ind, parent:c.parent, env:c.env, ground:g}
-      //advance the frame to the next statement in the parent rule
-      r.ind++
-      //push the parent rule back on to queue to continue with it
-      queue.push(r)
-      if (typeof(trace) != 'undefined') document.writeln('PUSH QUEUE\n' + JSON.stringify(r.rule) + '\n')
-      //and iterate, again causing this new frame to be popped right back off at the top of the loop!
-      continue
-    }
-    else if (b == 0) continue //this indicates that it was a builtin but failed to match, so we just continue on
-    
-    //check if we have any cases to match against.  If not, just continue on.
-    if (cases[t.pred] == null) continue
-    
-    //We do have some cases to attempt to match this frame against!
+
+9. initialize this predicate's evidence list, if necessary
+
+10. add the evidence for this statement
+
+11. this rule is done, leave it popped from queue and continue on with the next queue entry
+
+12. parent is not null, so we continue at this depth, adding this matched rule to ground state
+
+13. construct a new frame at the next index of the parent rule, with a copy of the evidence state
+
+14. unify this new frame with our current environment
+
+15. advance to the next statement in the parent frame
+
+16. add this new "next statement of parent" frame back into queue
+
+17. and iterate, which will cause it to be popped right back off at the top of the loop!
+
+18. This current frame still has statements to be matched, so try to match them, pushing new subgoals if necessary
+
+19. get the statement 't' for "this statement"
+
+20. check to see if this statement can be matched as a builtin predicate
+
+21. if it can and did! Add it as a matched statement to our ground state
+
+22. push a new evidenc frame for the parent rule
+
+23. advance the frame to the next statement in the parent rule
+
+24. push the parent rule back on to queue to continue with it
+
+25. and iterate, again causing this new frame to be popped right back off at the top of the loop!
+
+26. this indicates that it was a builtin but failed to match, so we just continue on
+
+27. check if we have any cases to match against.  If not, just continue on.
+
+32. We do have some cases to attempt to match this frame against!
+
+
+
     var src = 0 //initialize our index counter
     //loop over each potential case and add subgoals as necessary
     for (var k = 0; k < cases[t.pred].length; k++) {
@@ -131,93 +130,50 @@ You can think of this queue as the "call stack" for the interpreter.  When a new
 }
 
 
-/* The unifier.  Attempts to match two statements in corresponding environments.  Updates one environment with information from the other if they do match.
-   Inputs:
-    s - source statement
-    senv - source environment
-    d - destination statement
-    denv - destination environment.  Updated with variable bindings if s does unify with d.
-   Returns: true if unification happened, false otherwise
-   Outputs: updates denv
-*/
-function unify(s, senv, d, denv, f) {
-  if (typeof(trace) != 'undefined') document.writeln('UNIFY\n' + JSON.stringify(s) + '\nWITH\n' + JSON.stringify(d) + '\n')
-  //If source predicate is a variable
-  if (isVar(s.pred)) {
-    //evaluate it in the environment
-    var sval = evaluate(s, senv)
-    //if it did evaluate, unify with the value
-    if (sval != null) return unify(sval, senv, d, denv, f)
-    //otherwise assume match
-    else return true
-  }
-  //If the desination predicate is a variable
-  else if (isVar(d.pred)) {
-    //evalaute it in the environment
-    var dval = evaluate(d, denv)
-    //if it did evaluate, unify with the value
-    if (dval != null) return unify(s, senv, dval, denv, f)
-    //otherwise
-    else {
-      //if we have the override flag, update the destination predicate with its value from source
-      //note: currently unused
-      if (f != null) denv[d.pred] = evaluate(s, senv)
-      return true
-    }
-  }
-  //otherwise, check for matching predicates
-  else if (s.pred == d.pred && s.args.length == d.args.length) {
-    //they match, check each argument and make sure they also unify, fail out if not
-    for (var i = 0; i < s.args.length; i++) if (!unify(s.args[i], senv, d.args[i], denv, f)) return false
-    //everything matched!  These statements unify and denv is updated.
-    return true
-  }
-  //otherwise we fail unification
-  else {
-    if (typeof(trace) != 'undefined') document.writeln('FAILED TO UNIFY\n' + JSON.stringify(s) + '\nWITH\n' + JSON.stringify(d) + '\n')
-    return false
-  }
-}
+The unifier.  Attempts to match two statements in corresponding environments.  Updates one environment with information from the other if they do match.
 
-/* Environment evaluator.  Determines the value of an expression within an environment.  If the expression is a term we just return the term.
-   Inputs:
-     t - term to evaluate
-     env - environment of variable bindings
-   Returns: The term with variables replaced, if they were found in the environment.  Null otherwise.
-   Outputs: none
-*/
-function evaluate(t, env) {
-  //If the predicate is a variable
-  if (isVar(t.pred)) {
-    //look up the variable in environment
-    var a = env[t.pred]
-    //if the variable has a value, re-evaluate with the predicate variable replaced
-    if (a != null) return evaluate(a, env)
-    //otherwise fail
-    else return null
-  }
-  //The predicate is not a variable and there are no parameters to it, so we are done, return the value
-  else if (t.args.length == 0) return t
-  //the predicate is not a variable but there are some parameter terms.  Evalaute each.
-  else {
-    //Placeholder for evaluated arguments
-    var n = []
-    //loop over arguments
-    for (var i = 0; i < t.args.length; i++) {
-      //evaluate this argument
-      var a = evaluate(t.args[i], env)
-      if (a != null) n.push(a) //we were able to evaluate, so include the value of the argument
-      else n.push({pred:t.args[i].pred, args:[]}) //we were not able to evaluate, so leave it as a variable predicate
-    }
-    //return the term with variables all replaced
-    return {pred:t.pred, args:n}
-  }
-  //never reach here
-}
+ Inputs:
 
-//Helper: checks if a term is a variable (if it begins with '?'.  Crappy.)
-function isVar(s) { return s.charAt(0) == '?' }
-//Helper: duplicate an array
-function aCopy(t) { var a = new Array(); for (var i = 0; i < t.length; i++) a[i] = t[i]; return a }
-//Helper: duplicate an object
-function copy(t) { for (var i in t) this[i] = t[i] }
+ s - source statement
+
+ senv - source environment
+
+ d - destination statement
+
+ denv - destination environment.  Updated with variable bindings if s does unify with d.
+
+ Returns: true if unification happened, false otherwise
+
+ Outputs: updates denv
+
+
+Environment evaluator.  Determines the value of an expression within an environment.  If the expression is a term we just return the term.
+
+  Inputs:
+
+  t - term to evaluate
+
+  env - environment of variable bindings
+
+  Returns: The term with variables replaced, if they were found in the environment.  Null otherwise.
+
+  Outputs: none
+
+If the predicate is a variable, look up the variable in environment.
+
+if the variable has a value, re-evaluate with the predicate variable replaced, otherwise fail.
+
+The predicate is not a variable and there are no parameters to it, so we are done, return the value
+
+the predicate is not a variable but there are some parameter terms.  Evalaute each.
+
+  else
+
+loop over arguments
+
+evaluate this argument
+if we were able to evaluate, so include the value of the argument
+
+if we were not able to evaluate, so leave it as a variable predicate
+
+return the term with variables all replaced
